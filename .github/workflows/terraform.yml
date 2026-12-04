@@ -1,0 +1,39 @@
+name: Terraform Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Terraform action"
+        required: true
+        type: choice
+        options: [plan, apply, destroy]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE_ARN }}
+          aws-region: ap-south-1
+      - run: terraform init
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - run: terraform plan -var-file=environments/dev/terraform.tfvars -out=tfplan
+        if: ${{ inputs.action == 'plan' || inputs.action == 'apply' }}
+      - run: terraform apply -auto-approve tfplan
+        if: ${{ inputs.action == 'apply' }}
+      - run: terraform destroy -auto-approve -var-file=environments/dev/terraform.tfvars
+        if: ${{ inputs.action == 'destroy' }}

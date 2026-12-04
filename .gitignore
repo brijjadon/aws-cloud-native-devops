@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.DS_Store
